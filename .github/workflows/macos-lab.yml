@@ -142,6 +142,22 @@ jobs:
             UniXNU/out/sheng/macos-27.3-26C5035r/sheng_macos/tree/.cache/xnu-work
             UniXNU/out/sheng/macos-27.3-26C5035r/sheng_macos/tree/.cache/fakeroot
             UniXNU/out/sheng/macos-27.3-26C5035r/sheng_macos/tree/build/xnu
+      - name: Prefetch locked FreeBSD sources
+        working-directory: device
+        run: |
+          python3 - <<'PYEOF'
+          import json, pathlib, subprocess
+          lock = json.loads(pathlib.Path('drivers/Ath12kWifi/tools/source-lock.json').read_text())
+          src = lock['freebsd']
+          dst = pathlib.Path('drivers/Ath12kWifi/deps/freebsd')
+          if not dst.exists():
+              dst.mkdir(parents=True, exist_ok=True)
+              subprocess.run(['git', '-C', str(dst), 'init'], check=True)
+              subprocess.run(['git', '-C', str(dst), 'remote', 'add', 'origin', src['url']], check=True)
+              subprocess.run(['git', '-C', str(dst), 'sparse-checkout', 'init'], check=True)
+              subprocess.run(['git', '-C', str(dst), 'fetch', '--depth', '1', '--filter=blob:none', 'origin', src['commit']], check=True)
+              subprocess.run(['git', '-C', str(dst), 'checkout', 'FETCH_HEAD'], check=True)
+          PYEOF
       - name: Prepare installation
         working-directory: UniXNU
         run: |
